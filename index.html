@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>穴位密码 · Acupoint Code</title>
+<style>
+  :root{
+    --bg:#f5f7f4; --card:#ffffff; --ink:#26352f; --muted:#71837b;
+    --accent:#2e8b72; --accent-soft:#e6f3ed; --line:#dfe8e3;
+    --ok:#2e8b72; --bad:#c0574d; --bad-soft:#fbeeec;
+    --shadow:0 2px 14px rgba(38,53,47,.07);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{
+    font-family:system-ui,-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;
+    background:var(--bg);color:var(--ink);line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+  }
+  .wrap{max-width:640px;margin:0 auto;padding:28px 18px 60px}
+  header{text-align:center;margin-bottom:26px}
+  header h1{font-size:25px;letter-spacing:.5px}
+  header p{color:var(--muted);font-size:13px;margin-top:6px}
+  .badge{display:inline-block;background:var(--accent-soft);color:var(--accent);
+    font-size:12px;padding:3px 10px;border-radius:20px;margin-bottom:10px}
+
+  .panel{background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:22px;box-shadow:var(--shadow)}
+  .panel h2{font-size:16px;margin-bottom:6px}
+  .panel .sub{color:var(--muted);font-size:13px;margin-bottom:18px}
+  .progress-line{color:var(--accent);font-size:13px;font-weight:600;text-align:center;margin:-10px 0 16px}
+  .notice{margin-top:16px;border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#f7faf8}
+  .notice summary{cursor:pointer;list-style:none;padding:12px 14px;font-size:13px;
+    color:var(--accent);font-weight:600;display:flex;align-items:center;gap:6px;user-select:none}
+  .notice summary::-webkit-details-marker{display:none}
+  .notice summary::before{content:'▸';font-size:12px;transition:.2s}
+  .notice[open] summary::before{transform:rotate(90deg)}
+  .notice .body{padding:0 14px 14px;font-size:12.5px;color:var(--muted);line-height:1.75}
+  .notice .body b{color:var(--ink)}
+  .notice .body p{margin:6px 0}
+
+  .group{margin-bottom:18px}
+  .group .label{font-size:12px;color:var(--muted);margin-bottom:8px;letter-spacing:.5px}
+  .opts{display:flex;flex-wrap:wrap;gap:8px}
+  .chip{border:1px solid var(--line);background:#fff;color:var(--ink);
+    padding:9px 15px;border-radius:10px;font-size:14px;cursor:pointer;
+    transition:.15s;user-select:none}
+  .chip:hover{border-color:var(--accent)}
+  .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+
+  .btn{display:block;width:100%;border:none;border-radius:12px;
+    background:var(--accent);color:#fff;font-size:16px;font-weight:600;
+    padding:14px;cursor:pointer;margin-top:6px}
+  .btn:hover{filter:brightness(1.06)}
+  .btn.ghost{background:#fff;color:var(--accent);border:1px solid var(--accent)}
+
+  .topline{display:flex;justify-content:space-between;align-items:center;
+    font-size:13px;color:var(--muted);margin-bottom:10px}
+  .bar{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:24px}
+  .bar > i{display:block;height:100%;background:var(--accent);width:0;transition:.3s}
+  .qcard{text-align:center;padding:14px 0 6px}
+  .qhint{font-size:13px;color:var(--muted)}
+  .qmain{font-size:38px;font-weight:700;letter-spacing:2px;margin:10px 0 4px}
+  .qmain.code{font-family:ui-monospace,Consolas,monospace;color:var(--accent)}
+  .qmain.bi{font-size:26px;letter-spacing:.5px}
+  .answers{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:22px}
+  .ans{border:1px solid var(--line);background:#fff;border-radius:12px;
+    padding:16px 10px;font-size:17px;cursor:pointer;transition:.15s;
+    font-family:ui-monospace,Consolas,monospace}
+  .ans.bi{font-size:13px;line-height:1.45}
+  .ans:hover:not(:disabled){border-color:var(--accent);background:var(--accent-soft)}
+  .ans:disabled{cursor:default}
+  .ans.right{background:var(--accent-soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+  .ans.wrong{background:var(--bad-soft);border-color:var(--bad);color:var(--bad)}
+
+  .feedback{margin-top:18px;border-radius:12px;padding:16px;background:#f7faf8;
+    border:1px solid var(--line);font-size:14px}
+  .feedback .verdict{font-weight:700;margin-bottom:6px}
+  .feedback .verdict.good{color:var(--ok)}
+  .feedback .verdict.no{color:var(--bad)}
+  .feedback .row{margin:3px 0}
+  .feedback .k{color:var(--muted);display:inline-block;width:60px}
+  .feedback .tip{margin-top:8px;color:var(--muted);font-size:13px}
+  .next{margin-top:16px}
+
+  .score{text-align:center;padding:8px 0 18px}
+  .score .num{font-size:54px;font-weight:700;color:var(--accent);line-height:1}
+  .score .num small{font-size:18px;color:var(--muted);font-weight:400}
+  .score .cmt{color:var(--muted);margin-top:8px;font-size:14px}
+  .stat{display:flex;gap:10px;margin-bottom:18px}
+  .stat div{flex:1;background:#f7faf8;border:1px solid var(--line);border-radius:12px;
+    padding:12px;text-align:center}
+  .stat b{display:block;font-size:20px;color:var(--accent)}
+  .stat span{font-size:12px;color:var(--muted)}
+  .review h3{font-size:14px;margin:18px 0 8px}
+  .review-item{display:flex;justify-content:space-between;gap:10px;
+    padding:9px 12px;border:1px solid var(--line);border-radius:10px;
+    margin-bottom:6px;font-size:14px}
+  .review-item .c{font-family:ui-monospace,Consolas,monospace;color:var(--accent);text-align:right}
+
+  .cards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .acard{background:#fff;border:1px solid var(--line);border-radius:12px;
+    padding:12px;cursor:pointer;transition:.15s}
+  .acard:active{transform:scale(.98)}
+  .acard .code{font-family:ui-monospace,Consolas,monospace;color:var(--accent);font-size:15px}
+  .acard .name{font-size:17px;font-weight:600;margin:2px 0}
+  .acard .meta{font-size:12px;color:var(--muted)}
+  .acard .meta b{color:var(--accent)}
+  .acard .tip{display:none;font-size:12px;color:var(--muted);
+    margin-top:8px;padding-top:8px;border-top:1px dashed var(--line);white-space:pre-line}
+  .acard.show .tip{display:block}
+
+  .foot{text-align:center;color:var(--muted);font-size:12px;margin-top:26px}
+  [hidden]{display:none !important}
+  @media(max-width:420px){.qmain{font-size:32px}.qmain.bi{font-size:22px}}
+
+  /* 反馈：右下角悬浮按钮 + 弹窗 */
+  .fab{position:fixed;right:18px;bottom:18px;border:1px solid var(--accent);
+    background:#fff;color:var(--accent);border-radius:24px;padding:10px 18px;
+    font-size:14px;font-weight:600;cursor:pointer;box-shadow:var(--shadow);z-index:50}
+  .fab:active{transform:scale(.96)}
+  .mask{position:fixed;inset:0;background:rgba(38,53,47,.4);z-index:100;
+    display:flex;align-items:center;justify-content:center;padding:20px}
+  .fb{background:#fff;border-radius:16px;max-width:420px;width:100%;
+    padding:22px;box-shadow:0 8px 30px rgba(0,0,0,.15);max-height:86vh;overflow:auto}
+  .fb h3{font-size:16px;margin-bottom:4px}
+  .fb .fbsub{color:var(--muted);font-size:13px;margin-bottom:16px}
+  .fb .label{font-size:12px;color:var(--muted);margin-bottom:8px}
+  .fb .opts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px}
+  .fb textarea{width:100%;border:1px solid var(--line);border-radius:10px;
+    padding:10px;font-size:14px;font-family:inherit;min-height:88px;resize:vertical}
+  .fb textarea:focus{outline:none;border-color:var(--accent)}
+  .fb .hint-ok{color:var(--ok);font-size:13px;margin-top:8px}
+  .fb .btnrow{display:flex;gap:10px;margin-top:14px}
+  .fb .btnrow .btn{margin-top:0;font-size:14px;padding:12px}
+  .fb .btnrow .btn.ghost{flex:0 0 auto}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="badge" data-i18n="badge"></div>
+    <h1 data-i18n="h1"></h1>
+    <p data-i18n="subtitle"></p>
+  </header>
+
+  <!-- 开始页 -->
+  <div id="screen-start" class="panel">
+    <h2 data-i18n="startTitle"></h2>
+    <div class="sub" data-i18n="startSub"></div>
+    <div class="progress-line" id="learned-line"></div>
+
+    <div class="group">
+      <div class="label" data-i18n="labelLang"></div>
+      <div class="opts" id="pick-lang">
+        <div class="chip" data-v="zh">中文</div>
+        <div class="chip" data-v="en">English</div>
+        <div class="chip on" data-v="bi">双语 / Both</div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="label" data-i18n="labelStage"></div>
+      <div class="opts" id="pick-stage">
+        <div class="chip on" data-v="code" data-i18n="stageCode"></div>
+        <div class="chip" data-v="func" data-i18n="stageFunc"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="label" data-i18n="labelPool"></div>
+      <div class="opts" id="pick-pool">
+        <div class="chip on" data-v="all" data-i18n="poolAll"></div>
+        <div class="chip" data-v="common" data-i18n="poolCommon"></div>
+        <div class="chip" data-v="kidney" data-i18n="poolKidney"></div>
+        <div class="chip" data-v="lu" data-i18n="poolLu"></div>
+        <div class="chip" data-v="li" data-i18n="poolLi"></div>
+      </div>
+    </div>
+
+    <div class="group">
+      <div class="label" data-i18n="labelDir"></div>
+      <div class="opts" id="pick-dir">
+        <div class="chip on" data-v="mix" data-i18n="dirMix"></div>
+        <div class="chip" data-v="forward" data-i18n="dirForward"></div>
+        <div class="chip" data-v="backward" data-i18n="dirBackward"></div>
+      </div>
+    </div>
+
+    <button class="btn" id="btn-start" data-i18n="btnStart"></button>
+    <button class="btn ghost" id="btn-cards" data-i18n="btnCards"></button>
+
+    <details class="notice">
+      <summary data-i18n="noticeTitle"></summary>
+      <div class="body">
+        <p data-i18n="notice1"></p>
+        <p data-i18n="notice2"></p>
+        <p data-i18n="notice3"></p>
+      </div>
+    </details>
+  </div>
+
+  <!-- 答题页 -->
+  <div id="screen-quiz" hidden>
+    <div class="topline"><span id="q-progress"></span><span id="q-score"></span></div>
+    <div class="bar"><i id="q-bar"></i></div>
+    <div class="panel">
+      <div class="qcard">
+        <div class="qhint" id="q-hint"></div>
+        <div class="qmain" id="q-main"></div>
+      </div>
+      <div class="answers" id="q-answers"></div>
+      <div id="q-feedback" hidden></div>
+      <button class="btn next" id="btn-next" hidden></button>
+    </div>
+  </div>
+
+  <!-- 结果页 -->
+  <div id="screen-result" class="panel" hidden>
+    <div class="score">
+      <div class="num" id="r-num">0<small> / 10</small></div>
+      <div class="cmt" id="r-cmt"></div>
+    </div>
+    <div class="stat">
+      <div><b id="r-right">0</b><span data-i18n="rRight"></span></div>
+      <div><b id="r-wrong">0</b><span data-i18n="rWrong"></span></div>
+      <div><b id="r-rate">0%</b><span data-i18n="rRate"></span></div>
+    </div>
+    <div class="review" id="r-review"></div>
+    <button class="btn ghost" id="btn-retry" data-i18n="btnRetry"></button>
+    <button class="btn" id="btn-again" data-i18n="btnAgain"></button>
+    <button class="btn ghost" id="btn-back" data-i18n="btnBack"></button>
+  </div>
+
+  <!-- 卡片页 -->
+  <div id="screen-cards" hidden>
+    <div class="panel">
+      <h2 data-i18n="cardsTitle"></h2>
+      <div class="sub" data-i18n="cardsSub"></div>
+      <div class="cards" id="card-list"></div>
+      <button class="btn ghost" id="btn-cards-back" data-i18n="btnBack" style="margin-top:18px"></button>
+    </div>
+  </div>
+
+  <div class="foot" data-i18n="foot"></div>
+</div>
+
+<!-- 反馈入口与弹窗 -->
+<button class="fab" id="btn-fab" data-i18n="fab"></button>
+<div class="mask" id="fb-mask" hidden>
+  <div class="fb">
+    <h3 data-i18n="fbTitle"></h3>
+    <div class="fbsub" data-i18n="fbSub"></div>
+    <div class="label" data-i18n="fbType"></div>
+    <div class="opts" id="fb-types">
+      <div class="chip on" data-v="content" data-i18n="fbTypeContent"></div>
+      <div class="chip" data-v="idea" data-i18n="fbTypeIdea"></div>
+      <div class="chip" data-v="trans" data-i18n="fbTypeTrans"></div>
+      <div class="chip" data-v="other" data-i18n="fbTypeOther"></div>
+    </div>
+    <div class="label" data-i18n="fbMsg"></div>
+    <textarea id="fb-text" maxlength="500"></textarea>
+    <div class="hint-ok" id="fb-copied" hidden data-i18n="fbCopied"></div>
+    <div class="btnrow">
+      <button class="btn" id="btn-fb-copy" data-i18n="fbCopy"></button>
+      <button class="btn ghost" id="btn-fb-close" data-i18n="fbClose"></button>
+    </div>
+    <button class="btn ghost" id="btn-fb-online" hidden></button>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   题库：加穴位照格式加一行即可。
+   code=英文代号  name=中文名  en=英文名  func=中文功能  funcEn=英文功能
+   tip=中文提示  tipEn=英文提示
+   ========================================================= */
+const BANK = {
+  kidney: [
+    { code:'KI1', name:'涌泉', en:'Yongquan', func:'醒神开窍', funcEn:'Revive mind',
+      tip:'足底前 1/3 凹陷处。醒神开窍、引火下行。',
+      tipEn:'Sole of foot, depression in the front third. Revives consciousness, directs fire downward.' },
+    { code:'KI2', name:'然谷', en:'Rangu', func:'滋阴降火', funcEn:'Clear empty fire',
+      tip:'足内侧，舟骨粗隆下方赤白肉际。滋阴降火。',
+      tipEn:'Medial foot, below the navicular tuberosity. Nourishes yin, clears deficiency fire.' },
+    { code:'KI3', name:'太溪', en:'Taixi', func:'补肾要穴', funcEn:'Tonify kidney',
+      tip:'内踝尖与跟腱之间凹陷。肾经原穴，补肾要穴。',
+      tipEn:'Between medial malleolus and Achilles tendon. Source point of kidney; tonifies kidney.' },
+    { code:'KI4', name:'大钟', en:'Dazhong', func:'益肾纳气', funcEn:'Grasp qi',
+      tip:'内踝后下方，跟腱附着处内侧凹陷。益肾平喘。',
+      tipEn:'Behind and below medial malleolus, medial to Achilles. Benefits kidney, calms wheezing.' },
+    { code:'KI5', name:'水泉', en:'Shuiquan', func:'通利水道', funcEn:'Promote urination',
+      tip:'太溪直下 1 寸，跟骨结节内侧。利水调经。',
+      tipEn:'1 cun directly below Taixi. Promotes urination, regulates menstruation.' },
+    { code:'KI6', name:'照海', en:'Zhaohai', func:'滋阴利咽', funcEn:'Soothe throat',
+      tip:'内踝尖下方凹陷。利咽喉、安神，通阴跷脉。',
+      tipEn:'Depression below the tip of medial malleolus. Benefits throat, calms mind.' },
+    { code:'KI7', name:'复溜', en:'Fuliu', func:'调汗固表', funcEn:'Regulate sweat',
+      tip:'太溪上 2 寸，跟腱前缘。调汗液、利水。',
+      tipEn:'2 cun above Taixi, anterior to Achilles. Regulates sweating and body fluids.' },
+    { code:'KI8', name:'交信', en:'Jiaoxin', func:'调经止泻', funcEn:'Stop diarrhea',
+      tip:'内踝上 2 寸，胫骨内侧缘后方。调经、止泻。',
+      tipEn:'2 cun above medial malleolus, behind the tibia. Regulates menses, stops diarrhea.' },
+    { code:'KI9', name:'筑宾', en:'Zhubin', func:'解毒止痉', funcEn:'Relieve spasm',
+      tip:'内踝上 5 寸，腓肠肌内侧肌腹下缘。解毒、止痉。',
+      tipEn:'5 cun above medial malleolus, lower edge of gastrocnemius. Detoxifies, relieves spasm.' },
+    { code:'KI10', name:'阴谷', en:'Yingu', func:'益肾调经', funcEn:'Regulate menses',
+      tip:'腘窝内侧，半腱肌与半膜肌之间。益肾调经。',
+      tipEn:'Medial popliteal fossa, between semitendinosus and semimembranosus. Tonifies kidney, regulates menses.' },
+    { code:'KI11', name:'横骨', en:'Henggu', func:'固精利尿', funcEn:'Secure essence',
+      tip:'脐中下 5 寸，前正中线旁开 0.5 寸。益肾兴阳、通利小便。',
+      tipEn:'5 cun below the navel, 0.5 cun lateral to the midline. Strengthens the kidney, promotes urination.' },
+    { code:'KI12', name:'大赫', en:'Dahe', func:'温肾调经', funcEn:'Warm kidney',
+      tip:'脐中下 4 寸，旁开 0.5 寸。补益肾气、调经止带。',
+      tipEn:'4 cun below the navel, 0.5 cun lateral to the midline. Tonifies kidney qi, regulates menses.' },
+    { code:'KI13', name:'气穴', en:'Qixue', func:'暖宫调冲', funcEn:'Warm womb',
+      tip:'脐中下 3 寸，旁开 0.5 寸。调理冲任、益肾暖宫。',
+      tipEn:'3 cun below the navel, 0.5 cun lateral to the midline. Warms the womb, regulates the Chong and Ren channels.' },
+    { code:'KI14', name:'四满', en:'Siman', func:'理气消胀', funcEn:'Relieve bloating',
+      tip:'脐中下 2 寸，旁开 0.5 寸。理气调经、消胀利水。',
+      tipEn:'2 cun below the navel, 0.5 cun lateral to the midline. Relieves bloating, moves qi.' },
+    { code:'KI15', name:'中注', en:'Zhongzhu', func:'润肠通便', funcEn:'Ease constipation',
+      tip:'脐中下 1 寸，旁开 0.5 寸。调经、润肠通便。',
+      tipEn:'1 cun below the navel, 0.5 cun lateral to the midline. Eases constipation, regulates menses.' },
+    { code:'KI16', name:'肓俞', en:'Huangshu', func:'理气止痛', funcEn:'Ease pain',
+      tip:'脐中旁开 0.5 寸。理气止痛、润肠。',
+      tipEn:'0.5 cun lateral to the navel. Eases abdominal pain, moistens the bowels.' },
+    { code:'KI17', name:'商曲', en:'Shangqu', func:'健脾消食', funcEn:'Aid digestion',
+      tip:'脐上 2 寸，旁开 0.5 寸。健脾消食。',
+      tipEn:'2 cun above the navel, 0.5 cun lateral to the midline. Aids digestion.' },
+    { code:'KI18', name:'石关', en:'Shiguan', func:'和胃降逆', funcEn:'Harmonize stomach',
+      tip:'脐上 3 寸，旁开 0.5 寸。和胃降逆。',
+      tipEn:'3 cun above the navel, 0.5 cun lateral to the midline. Harmonizes the stomach.' },
+    { code:'KI19', name:'阴都', en:'Yindu', func:'宽中和胃', funcEn:'Move qi',
+      tip:'脐上 4 寸，旁开 0.5 寸。宽中和胃。',
+      tipEn:'4 cun above the navel, 0.5 cun lateral to the midline. Moves qi, settles the stomach.' },
+    { code:'KI20', name:'腹通谷', en:'Futonggu', func:'消食化滞', funcEn:'Dissolve stagnation',
+      tip:'脐上 5 寸，旁开 0.5 寸。消食化滞。',
+      tipEn:'5 cun above the navel, 0.5 cun lateral to the midline. Relieves food stagnation.' },
+    { code:'KI21', name:'幽门', en:'Youmen', func:'降逆止呕', funcEn:'Settle nausea',
+      tip:'脐上 6 寸，旁开 0.5 寸。降逆止呕。',
+      tipEn:'6 cun above the navel, 0.5 cun lateral to the midline. Settles nausea and vomiting.' },
+    { code:'KI22', name:'步廊', en:'Bulang', func:'宽胸理气', funcEn:'Open chest',
+      tip:'第 5 肋间隙，前正中线旁开 2 寸。宽胸理气。',
+      tipEn:'5th intercostal space, 2 cun lateral to the midline. Opens the chest, moves qi.' },
+    { code:'KI23', name:'神封', en:'Shenfeng', func:'宣肺止咳', funcEn:'Ease cough',
+      tip:'第 4 肋间隙，旁开 2 寸。宣肺止咳。',
+      tipEn:'4th intercostal space, 2 cun lateral to the midline. Eases cough.' },
+    { code:'KI24', name:'灵墟', en:'Lingxu', func:'宽胸利膈', funcEn:'Free chest',
+      tip:'第 3 肋间隙，旁开 2 寸。宽胸利膈。',
+      tipEn:'3rd intercostal space, 2 cun lateral to the midline. Frees the chest and diaphragm.' },
+    { code:'KI25', name:'神藏', en:'Shencang', func:'宁心安神', funcEn:'Steady spirit',
+      tip:'第 2 肋间隙，旁开 2 寸。宁心安神。',
+      tipEn:'2nd intercostal space, 2 cun lateral to the midline. Steadies the spirit.' },
+    { code:'KI26', name:'彧中', en:'Yuzhong', func:'止咳平喘', funcEn:'Relieve asthma',
+      tip:'第 1 肋间隙，旁开 2 寸。止咳平喘。',
+      tipEn:'1st intercostal space, 2 cun lateral to the midline. Relieves cough and asthma.' },
+    { code:'KI27', name:'俞府', en:'Yufu', func:'降逆和中', funcEn:'Harmonize middle',
+      tip:'锁骨下缘，前正中线旁开 2 寸。降逆和中。',
+      tipEn:'Below the clavicle, 2 cun lateral to the midline. Harmonizes the middle jiao.' }
+  ],
+  common: [
+    { code:'LI4', name:'合谷', en:'Hegu', func:'头面要穴', funcEn:'Head & face',
+      tip:'手背第 1、2 掌骨之间。头面诸疾，四总穴之一。',
+      tipEn:'Dorsum of hand, between 1st and 2nd metacarpals. For head and face disorders.' },
+    { code:'LI11', name:'曲池', en:'Quchi', func:'清热降压', funcEn:'Clear heat',
+      tip:'肘横纹外侧端。清热、降压、利关节。',
+      tipEn:'Lateral end of cubital crease. Clears heat, lowers blood pressure, benefits joints.' },
+    { code:'LU9', name:'太渊', en:'Taiyuan', func:'补肺益气', funcEn:'Tonify lung',
+      tip:'腕掌侧横纹桡侧，桡动脉搏动处。肺经原穴。',
+      tipEn:'Radial side of wrist crease, by the radial artery. Source point of lung.' },
+    { code:'ST36', name:'足三里', en:'Zusanli', func:'保健强壮', funcEn:'Boost vitality',
+      tip:'犊鼻下 3 寸，胫骨前嵴外一横指。保健第一要穴。',
+      tipEn:'3 cun below Dubi, one finger lateral to tibial crest. Premier point for health and vitality.' },
+    { code:'ST25', name:'天枢', en:'Tianshu', func:'调理肠腑', funcEn:'Regulate bowels',
+      tip:'脐旁 2 寸。大肠募穴，调肠胃。',
+      tipEn:'2 cun lateral to the navel. Mu point of large intestine; regulates bowels.' },
+    { code:'SP6', name:'三阴交', en:'Sanyinjiao', func:'妇科要穴', funcEn:"Women's health",
+      tip:'内踝尖上 3 寸，胫骨后缘。妇科要穴。',
+      tipEn:'3 cun above medial malleolus, behind the tibia. Key point for women’s health.' },
+    { code:'HT7', name:'神门', en:'Shenmen', func:'安神助眠', funcEn:'Aid sleep',
+      tip:'腕横纹尺侧端凹陷。心经原穴，安神助眠。',
+      tipEn:'Ulnar end of wrist crease. Source point of heart; calms mind and aids sleep.' },
+    { code:'BL40', name:'委中', en:'Weizhong', func:'腰背要穴', funcEn:'Back pain',
+      tip:'腘横纹中点。腰背痛，"腰背委中求"。',
+      tipEn:'Midpoint of the popliteal crease. For low back and back pain.' },
+    { code:'PC6', name:'内关', en:'Neiguan', func:'护心止呕', funcEn:'Stop vomiting',
+      tip:'腕横纹上 2 寸，两筋之间。护心、止呕。',
+      tipEn:'2 cun above wrist crease, between the two tendons. Protects heart, stops vomiting.' },
+    { code:'GB20', name:'风池', en:'Fengchi', func:'祛风醒脑', funcEn:'Dispel wind',
+      tip:'项部枕骨下，斜方肌外侧凹陷。祛风、醒脑。',
+      tipEn:'Below the occiput, lateral to trapezius. Dispels wind, refreshes the mind.' },
+    { code:'LR3', name:'太冲', en:'Taichong', func:'疏肝理气', funcEn:'Soothe liver',
+      tip:'足背第 1、2 跖骨结合部前凹陷。疏肝理气。',
+      tipEn:'Dorsum of foot, depression before the 1st and 2nd metatarsal junction. Soothes liver qi.' },
+    { code:'CV4', name:'关元', en:'Guanyuan', func:'培元固本', funcEn:'Strengthen core',
+      tip:'脐下 3 寸。培元固本，强壮保健。',
+      tipEn:'3 cun below the navel. Strengthens original yang and the constitution.' },
+    { code:'GV20', name:'百会', en:'Baihui', func:'升阳举陷', funcEn:'Raise yang',
+      tip:'头顶正中，两耳尖连线中点。升阳举陷、醒脑。',
+      tipEn:'At the vertex, on the line joining the ear tips. Raises yang, refreshes the mind.' },
+    { code:'EX-HN5', name:'太阳', en:'Taiyang', func:'疏风止痛', funcEn:'Relieve pain',
+      tip:'眉梢与目外眦之间向后约一横指。治头痛、明目。',
+      tipEn:'About one finger behind the midpoint between the outer brow and outer eye corner. For headache; improves vision.' },
+    { code:'LU1', name:'中府', en:'Zhongfu', func:'宣肺理气', funcEn:'Spread lung qi',
+      tip:'胸前壁外上方，前正中线旁开 6 寸，平第 1 肋间隙。肺之募穴。',
+      tipEn:'Upper chest, 6 cun lateral to the midline at the 1st intercostal space. Mu point of the lung.' },
+    { code:'LU5', name:'尺泽', en:'Chize', func:'清肺泄热', funcEn:'Clear lung heat',
+      tip:'肘横纹中，肱二头肌腱桡侧凹陷处。肺经合穴，清肺泄热。',
+      tipEn:'Cubital crease, radial side of the biceps tendon. Clears lung heat.' },
+    { code:'LU7', name:'列缺', en:'Lieque', func:'疏风通络', funcEn:'Expel wind',
+      tip:'前臂桡侧，腕横纹上 1.5 寸。肺经络穴，疏风解表。',
+      tipEn:'Radial forearm, 1.5 cun above the wrist crease. Expels wind, releases the exterior.' },
+    { code:'LI15', name:'肩髃', en:'Jianyu', func:'肩臂要穴', funcEn:'Shoulder point',
+      tip:'肩部三角肌上，臂外展时肩峰前下方凹陷处。治肩痛。',
+      tipEn:'On the deltoid, in the depression below the acromion when the arm is raised. For shoulder pain.' },
+    { code:'LI20', name:'迎香', en:'Yingxiang', func:'通鼻开窍', funcEn:'Open nose',
+      tip:'鼻翼外缘中点旁，鼻唇沟中。治鼻塞、鼻炎。',
+      tipEn:'Beside the outer edge of the nostril, in the nasolabial fold. For nasal congestion.' },
+    { code:'ST40', name:'丰隆', en:'Fenglong', func:'化痰要穴', funcEn:'Resolve phlegm',
+      tip:'外踝尖上 8 寸，胫骨前肌外缘。化痰要穴。',
+      tipEn:'8 cun above the lateral malleolus, along the tibialis anterior. Key point for resolving phlegm.' },
+    { code:'ST34', name:'梁丘', en:'Liangqiu', func:'胃痛要穴', funcEn:'Stomach pain',
+      tip:'髌底外上 2 寸。胃经郄穴，治急性胃痛。',
+      tipEn:'2 cun above the outer border of the patella. Xi point of the stomach; for acute stomach pain.' },
+    { code:'ST41', name:'解溪', en:'Jiexi', func:'踝部要穴', funcEn:'Ankle point',
+      tip:'足背踝关节横纹中央凹陷处，两肌腱之间。',
+      tipEn:'Center of the ankle crease on the dorsum of the foot, between the two tendons.' },
+    { code:'ST9', name:'人迎', en:'Renying', func:'降压要穴', funcEn:'Lower pressure',
+      tip:'喉结旁 1.5 寸，胸锁乳突肌前缘，颈动脉搏动处。',
+      tipEn:'1.5 cun lateral to the Adam’s apple, by the carotid pulse.' },
+    { code:'SP1', name:'隐白', en:'Yinbai', func:'健脾止血', funcEn:'Stop bleeding',
+      tip:'足大趾内侧趾甲角旁 0.1 寸。脾经井穴，止血。',
+      tipEn:'0.1 cun from the medial corner of the great toenail. Jing point of the spleen; stops bleeding.' },
+    { code:'SP9', name:'阴陵泉', en:'Yinlingquan', func:'利水消肿', funcEn:'Drain dampness',
+      tip:'胫骨内侧髁下方凹陷处。脾经合穴，健脾利湿。',
+      tipEn:'Depression below the medial condyle of the tibia. Drains dampness, strengthens the spleen.' },
+    { code:'SP10', name:'血海', en:'Xuehai', func:'调血要穴', funcEn:'Regulate blood',
+      tip:'髌骨内上缘上 2 寸，股内侧肌隆起处。调血。',
+      tipEn:'2 cun above the medial border of the patella, on the bulge of the vastus medialis. Regulates blood.' },
+    { code:'SP4', name:'公孙', en:'Gongsun', func:'脾胃要穴', funcEn:'Spleen & stomach',
+      tip:'第 1 跖骨基底部前下方赤白肉际处。调脾胃。',
+      tipEn:'Below the base of the 1st metatarsal at the red-white boundary. Harmonizes spleen and stomach.' },
+    { code:'HT3', name:'少海', en:'Shaohai', func:'清心安神', funcEn:'Calm heart',
+      tip:'肘横纹内侧端与肱骨内上髁连线中点。心经合穴。',
+      tipEn:'Midpoint between the medial end of the cubital crease and the medial epicondyle. Calms the heart.' },
+    { code:'SI19', name:'听宫', en:'Tinggong', func:'聪耳开窍', funcEn:'Open ear',
+      tip:'耳屏前，下颌骨髁状突后方，张口呈凹陷处。',
+      tipEn:'In front of the tragus, behind the mandibular condyle; a depression when the mouth opens.' },
+    { code:'SI3', name:'后溪', en:'Houxi', func:'后颈要穴', funcEn:'Neck & back',
+      tip:'微握拳，第 5 掌指关节后尺侧掌横纹头赤白肉际。治颈项痛。',
+      tipEn:'With a loose fist, at the ulnar end of the palmar crease behind the 5th knuckle. For neck pain.' },
+    { code:'BL1', name:'睛明', en:'Jingming', func:'明目要穴', funcEn:'Bright eyes',
+      tip:'目内眦角稍上方凹陷处。治目赤肿痛、近视。',
+      tipEn:'Slightly above the inner corner of the eye. For eye disorders and improved vision.' },
+    { code:'BL13', name:'肺俞', en:'Feishu', func:'肺之背俞', funcEn:'Lung point',
+      tip:'第 3 胸椎棘突下旁开 1.5 寸。肺之背俞穴，治咳喘。',
+      tipEn:'1.5 cun lateral below the 3rd thoracic vertebra. Back point of the lung; for cough and asthma.' },
+    { code:'BL23', name:'肾俞', en:'Shenshu', func:'肾之背俞', funcEn:'Kidney point',
+      tip:'第 2 腰椎棘突下旁开 1.5 寸。肾之背俞穴，腰痛常用。',
+      tipEn:'1.5 cun lateral below the 2nd lumbar vertebra. Back point of the kidney; for low back pain.' },
+    { code:'BL67', name:'至阴', en:'Zhiyin', func:'正胎要穴', funcEn:'Turn fetus',
+      tip:'足小趾外侧趾甲角旁 0.1 寸。传统用于矫正胎位。',
+      tipEn:'0.1 cun from the lateral corner of the little toenail. Traditionally used to turn a breech fetus.' },
+    { code:'BL60', name:'昆仑', en:'Kunlun', func:'踝跟要穴', funcEn:'Heel & ankle',
+      tip:'外踝尖与跟腱之间的凹陷处。治踝痛、腰痛。',
+      tipEn:'Depression between the lateral malleolus and the Achilles tendon. For ankle and low back pain.' },
+    { code:'PC9', name:'中冲', en:'Zhongchong', func:'清心除烦', funcEn:'Clear vexation',
+      tip:'中指尖端中央。心包经井穴，清心除烦。',
+      tipEn:'Center of the tip of the middle finger. Jing point of the pericardium; clears vexation.' },
+    { code:'PC3', name:'曲泽', en:'Quze', func:'清心凉血', funcEn:'Cool blood',
+      tip:'肘横纹中，肱二头肌腱尺侧缘凹陷处。心包经合穴。',
+      tipEn:'Cubital crease, on the ulnar side of the biceps tendon. Cools the blood.' },
+    { code:'TE5', name:'外关', en:'Waiguan', func:'解表清热', funcEn:'Release exterior',
+      tip:'前臂背侧，腕背横纹上 2 寸，尺桡骨之间。',
+      tipEn:'Dorsal forearm, 2 cun above the wrist, between the ulna and radius. Releases the exterior.' },
+    { code:'TE23', name:'丝竹空', en:'Sizhukong', func:'眉部要穴', funcEn:'Brow point',
+      tip:'眉梢凹陷处。治头痛、目眩。',
+      tipEn:'In the depression at the outer end of the eyebrow. For headache and dizziness.' },
+    { code:'GB34', name:'阳陵泉', en:'Yanglingquan', func:'筋会要穴', funcEn:'Sinew meeting',
+      tip:'腓骨小头前下方凹陷处。筋之会穴，治筋骨病。',
+      tipEn:'Depression below and in front of the fibular head. Meeting point of the sinews.' },
+    { code:'GB30', name:'环跳', en:'Huantiao', func:'坐骨要穴', funcEn:'Sciatic point',
+      tip:'股骨大转子最凸点与骶管裂孔连线外 1/3 交点。治坐骨神经痛。',
+      tipEn:'At the outer third of the line between the greater trochanter and the sacral hiatus. For sciatica.' },
+    { code:'GB21', name:'肩井', en:'Jianjing', func:'肩颈要穴', funcEn:'Shoulder & neck',
+      tip:'肩上，大椎与肩峰端连线的中点。治肩颈酸痛。',
+      tipEn:'On the shoulder, midway between the great vertebra and the acromion. For shoulder and neck pain.' },
+    { code:'LR14', name:'期门', en:'Qimen', func:'肝之募穴', funcEn:'Liver point',
+      tip:'乳头直下，第 6 肋间隙。肝之募穴，疏肝。',
+      tipEn:'Directly below the nipple in the 6th intercostal space. Mu point of the liver.' },
+    { code:'LR2', name:'行间', en:'Xingjian', func:'清肝泻火', funcEn:'Clear liver fire',
+      tip:'足背第 1、2 趾间，趾蹼缘后方赤白肉际处。',
+      tipEn:'On the dorsum of the foot, between the 1st and 2nd toes, behind the web margin. Clears liver fire.' },
+    { code:'CV6', name:'气海', en:'Qihai', func:'补气要穴', funcEn:'Tonify qi',
+      tip:'前正中线上，脐下 1.5 寸。培补元气。',
+      tipEn:'On the midline, 1.5 cun below the navel. Tonifies original qi.' },
+    { code:'CV12', name:'中脘', en:'Zhongwan', func:'胃之募穴', funcEn:'Stomach point',
+      tip:'前正中线上，脐上 4 寸。胃之募穴，腑会。',
+      tipEn:'On the midline, 4 cun above the navel. Mu point of the stomach; meeting point of the fu organs.' },
+    { code:'CV17', name:'膻中', en:'Danzhong', func:'气会要穴', funcEn:'Qi meeting',
+      tip:'前正中线上，横平第 4 肋间隙，两乳头连线中点。气之会穴。',
+      tipEn:'On the midline, level with the 4th intercostal space, midpoint between the nipples. Meeting point of qi.' },
+    { code:'CV22', name:'天突', en:'Tiantu', func:'咽喉要穴', funcEn:'Throat point',
+      tip:'胸骨上窝中央，前正中线上。治咳嗽、咽喉肿痛。',
+      tipEn:'Center of the suprasternal notch on the midline. For cough and sore throat.' },
+    { code:'GV14', name:'大椎', en:'Dazhui', func:'退热要穴', funcEn:'Reduce fever',
+      tip:'第 7 颈椎棘突下凹陷中。诸阳交会，治发热。',
+      tipEn:'Below the 7th cervical vertebra. Meeting of all yang channels; for fever.' },
+    { code:'GV26', name:'水沟', en:'Shuigou', func:'急救要穴', funcEn:'Emergency point',
+      tip:'人中沟上 1/3 与下 2/3 交点处。传统急救醒神要穴。',
+      tipEn:'At the junction of the upper third and lower two-thirds of the philtrum. A classic emergency point.' }
+  ],
+  // 手太阴肺经（LU1~LU11 全）
+  lu: [
+    { code:'LU1', name:'中府', en:'Zhongfu', func:'宣肺理气', funcEn:'Spread lung qi',
+      tip:'胸前壁外上方，前正中线旁开 6 寸，平第 1 肋间隙。肺之募穴。',
+      tipEn:'Upper chest, 6 cun lateral to the midline at the 1st intercostal space. Mu point of the lung.' },
+    { code:'LU2', name:'云门', en:'Yunmen', func:'清肺宽胸', funcEn:'Clear chest heat',
+      tip:'锁骨下窝凹陷处，前正中线旁开 6 寸。宣肺理气、泻四肢热。',
+      tipEn:'In the infraclavicular fossa, 6 cun lateral to the midline. Clears lung heat.' },
+    { code:'LU3', name:'天府', en:'Tianfu', func:'止衄平喘', funcEn:'Stop nosebleed',
+      tip:'腋前纹头下 3 寸，肱二头肌桡侧缘。止咳平喘、止鼻衄。',
+      tipEn:'Inner arm, radial side of the biceps, 3 cun below the axillary fold. Stops nosebleed, calms wheezing.' },
+    { code:'LU4', name:'侠白', en:'Xiabai', func:'宽胸止呕', funcEn:'Ease retching',
+      tip:'腋前纹头下 4 寸，肱二头肌桡侧缘。宽胸、止干呕。',
+      tipEn:'4 cun below the axillary fold, radial side of the biceps. Opens the chest, eases retching.' },
+    { code:'LU5', name:'尺泽', en:'Chize', func:'清肺泄热', funcEn:'Clear lung heat',
+      tip:'肘横纹中，肱二头肌腱桡侧凹陷处。肺经合穴，清肺泄热。',
+      tipEn:'Cubital crease, radial side of the biceps tendon. Clears lung heat.' },
+    { code:'LU6', name:'孔最', en:'Kongzui', func:'咯血要穴', funcEn:'Stop coughing blood',
+      tip:'前臂掌面桡侧，腕横纹上 7 寸。肺经郄穴，治咯血。',
+      tipEn:'Radial forearm, 7 cun above the wrist crease. Xi point of the lung; for coughing blood.' },
+    { code:'LU7', name:'列缺', en:'Lieque', func:'疏风通络', funcEn:'Expel wind',
+      tip:'前臂桡侧，腕横纹上 1.5 寸。肺经络穴，疏风解表。',
+      tipEn:'Radial forearm, 1.5 cun above the wrist crease. Expels wind, releases the exterior.' },
+    { code:'LU8', name:'经渠', en:'Jingqu', func:'定喘要穴', funcEn:'Calm wheezing',
+      tip:'前臂掌面桡侧，腕横纹上 1 寸，桡动脉桡侧。肺经经穴，平喘利咽。',
+      tipEn:'Radial forearm, 1 cun above the wrist crease, by the radial artery. Calms wheezing.' },
+    { code:'LU9', name:'太渊', en:'Taiyuan', func:'补肺益气', funcEn:'Tonify lung',
+      tip:'腕掌侧横纹桡侧，桡动脉搏动处。肺经原穴。',
+      tipEn:'Radial side of wrist crease, by the radial artery. Source point of lung.' },
+    { code:'LU10', name:'鱼际', en:'Yuji', func:'清肺利咽', funcEn:'Clear throat heat',
+      tip:'第 1 掌骨中点桡侧，赤白肉际处。清肺热、利咽喉。',
+      tipEn:'Radial side of the 1st metacarpal at the red-white boundary. Clears lung heat, benefits throat.' },
+    { code:'LU11', name:'少商', en:'Shaoshang', func:'泄热开窍', funcEn:'Clear heat, revive',
+      tip:'拇指桡侧指甲角旁 0.1 寸。肺经井穴，泄热开窍。',
+      tipEn:'0.1 cun from the radial corner of the thumbnail. Jing point; clears heat, revives consciousness.' }
+  ],
+  // 手阳明大肠经（LI1~LI20 全）
+  li: [
+    { code:'LI1', name:'商阳', en:'Shangyang', func:'醒神利咽', funcEn:'Revive & soothe throat',
+      tip:'食指桡侧指甲角旁 0.1 寸。大肠经井穴，泄热利咽。',
+      tipEn:'0.1 cun from the radial corner of the index fingernail. Jing point; revives, benefits the throat.' },
+    { code:'LI2', name:'二间', en:'Erjian', func:'消肿止痛', funcEn:'Reduce swelling',
+      tip:'第 2 掌指关节桡侧前凹陷处。大肠经荥穴，消肿止痛。',
+      tipEn:'Distal radial depression of the 2nd knuckle. Ying point; reduces swelling and pain.' },
+    { code:'LI3', name:'三间', en:'Sanjian', func:'五官止痛', funcEn:'Eye & tooth pain',
+      tip:'第 2 掌指关节桡侧后凹陷处。大肠经输穴，治目痛、齿痛。',
+      tipEn:'Proximal radial depression of the 2nd knuckle. For eye and tooth pain.' },
+    { code:'LI4', name:'合谷', en:'Hegu', func:'头面要穴', funcEn:'Head & face',
+      tip:'手背第 1、2 掌骨之间。头面诸疾，四总穴之一。',
+      tipEn:'Dorsum of hand, between 1st and 2nd metacarpals. For head and face disorders.' },
+    { code:'LI5', name:'阳溪', en:'Yangxi', func:'腕痛要穴', funcEn:'Wrist pain',
+      tip:'腕背横纹桡侧，拇指上翘时两筋之间的凹陷。治腕痛、头痛。',
+      tipEn:'Radial wrist crease, in the depression between two tendons when the thumb is raised. For wrist pain.' },
+    { code:'LI6', name:'偏历', en:'Pianli', func:'利水聪耳', funcEn:'Edema & tinnitus',
+      tip:'阳溪与曲池连线上，腕横纹上 3 寸。大肠经络穴，利水、聪耳。',
+      tipEn:'Dorsal radial forearm, 3 cun above the wrist on the Yangxi–Quchi line. Luo point; eases edema and tinnitus.' },
+    { code:'LI7', name:'温溜', en:'Wenliu', func:'疔疮要穴', funcEn:'Boil & abscess',
+      tip:'阳溪与曲池连线上，腕横纹上 5 寸。大肠经郄穴，治疔疮。',
+      tipEn:'5 cun above the wrist on the Yangxi–Quchi line. Xi point; for boils and abscesses.' },
+    { code:'LI8', name:'下廉', en:'Xialian', func:'臂肘要穴', funcEn:'Forearm point',
+      tip:'曲池下 4 寸。治肘臂疼痛。',
+      tipEn:'4 cun below Quchi. For forearm and elbow pain.' },
+    { code:'LI9', name:'上廉', en:'Shanglian', func:'麻木要穴', funcEn:'Numbness point',
+      tip:'曲池下 3 寸。治手臂麻木。',
+      tipEn:'3 cun below Quchi. For forearm numbness.' },
+    { code:'LI10', name:'手三里', en:'Shousanli', func:'臂痛调肠', funcEn:'Arm & digestion',
+      tip:'曲池下 2 寸。治臂痛，调理肠胃。',
+      tipEn:'2 cun below Quchi. For arm pain; regulates digestion.' },
+    { code:'LI11', name:'曲池', en:'Quchi', func:'清热降压', funcEn:'Clear heat',
+      tip:'肘横纹外侧端。清热、降压、利关节。',
+      tipEn:'Lateral end of cubital crease. Clears heat, lowers blood pressure, benefits joints.' },
+    { code:'LI12', name:'肘髎', en:'Zhouliao', func:'肘部要穴', funcEn:'Elbow point',
+      tip:'曲池外上方 1 寸。治肘部酸痛。',
+      tipEn:'1 cun above and lateral to Quchi. For elbow pain.' },
+    { code:'LI13', name:'手五里', en:'Shouwuli', func:'通络止痛', funcEn:'Free the channels',
+      tip:'曲池上 3 寸。通络止痛。',
+      tipEn:'3 cun above Quchi. Frees the channels of the arm.' },
+    { code:'LI14', name:'臂臑', en:'Binao', func:'上肢要穴', funcEn:'Upper limb point',
+      tip:'曲池上 7 寸，三角肌止点处。治肩臂痛、目疾。',
+      tipEn:'7 cun above Quchi at the deltoid insertion. For shoulder-arm pain and eye disorders.' },
+    { code:'LI15', name:'肩髃', en:'Jianyu', func:'肩臂要穴', funcEn:'Shoulder point',
+      tip:'肩部三角肌上，臂外展时肩峰前下方凹陷处。治肩痛。',
+      tipEn:'On the deltoid, in the depression below the acromion when the arm is raised. For shoulder pain.' },
+    { code:'LI16', name:'巨骨', en:'Jugu', func:'肩背要穴', funcEn:'Shoulder back point',
+      tip:'锁骨肩峰端与肩胛冈之间凹陷处。治肩背痛。',
+      tipEn:'Upper shoulder, between the acromion end of the clavicle and the scapular spine. For shoulder and back pain.' },
+    { code:'LI17', name:'天鼎', en:'Tianding', func:'利咽开音', funcEn:'Restore voice',
+      tip:'扶突直下 1 寸，胸锁乳突肌后缘。治暴喑、咽喉肿痛。',
+      tipEn:'1 cun below Futu, behind the sternocleidomastoid. Restores the voice.' },
+    { code:'LI18', name:'扶突', en:'Futu', func:'开音平喘', funcEn:'Voice & wheeze',
+      tip:'喉结旁 3 寸，胸锁乳突肌前后缘之间。治咳喘、暴喑、瘿气。',
+      tipEn:"3 cun lateral to the Adam's apple, between the heads of the sternocleidomastoid. For voice and wheezing." },
+    { code:'LI19', name:'口禾髎', en:'Kouheliao', func:'口鼻要穴', funcEn:'Mouth & nose',
+      tip:'鼻孔外缘直下，人中沟旁 0.5 寸。治鼻塞、口喎。',
+      tipEn:'0.5 cun lateral to the philtrum, below the nostril. For nasal congestion and facial paralysis.' },
+    { code:'LI20', name:'迎香', en:'Yingxiang', func:'通鼻开窍', funcEn:'Open nose',
+      tip:'鼻翼外缘中点旁，鼻唇沟中。治鼻塞、鼻炎。',
+      tipEn:'Beside the outer edge of the nostril, in the nasolabial fold. For nasal congestion.' }
+  ]
+};
+// 全部合集按 code 去重（常用穴与经池有重叠，只保留一份）
+BANK.all = [...new Map(Object.keys(BANK).filter(k => k !== 'all')
+  .flatMap(k => BANK[k]).map(x => [x.code, x])).values()];
+// 各池内条目统一指向合集里的同一对象（跨池复习、比对时引用一致）
+Object.keys(BANK).filter(k => k !== 'all').forEach(k => {
+  BANK[k] = BANK[k].map(x => BANK.all.find(y => y.code === x.code) || x);
+});
+
+/* ============ 界面文字字典 ============ */
+const I18N = {
+  badge:{zh:'边玩边学 · 单文件离线可玩',en:'Learn by playing · Offline single file'},
+  h1:{zh:'穴位密码',en:'Acupoint Code'},
+  subtitle:{zh:'① 穴位 ↔ 英文代号　② 穴位 ↔ 功能',en:'① Point ↔ Code　② Point ↔ Function'},
+  startTitle:{zh:'选好范围就开始',en:'Pick a scope to begin'},
+  startSub:{zh:'两阶段：先记代号，再记功能',en:'Two stages: code first, then function'},
+  labelLang:{zh:'界面语言 / Language',en:'Language / 语言'},
+  labelStage:{zh:'练习阶段',en:'Practice stage'},
+  stageCode:{zh:'① 穴位 ↔ 英文代号',en:'① Point ↔ Code'},
+  stageFunc:{zh:'② 穴位 ↔ 功能',en:'② Point ↔ Function'},
+  labelPool:{zh:'题库范围',en:'Question pool'},
+  poolKidney:{zh:'K* 肾经（KI）',en:'K* Kidney meridian (KI)'},
+  poolLu:{zh:'肺经（LU）',en:'Lung meridian (LU)'},
+  poolLi:{zh:'大肠经（LI）',en:'Large intestine (LI)'},
+  poolCommon:{zh:'常用穴位',en:'Common points'},
+  poolAll:{zh:'全部混合',en:'All mixed'},
+  labelDir:{zh:'每题问法',en:'Question direction'},
+  dirMix:{zh:'两种混合（推荐）',en:'Mixed (recommended)'},
+  dirForward:{zh:'看穴位 → 选答案',en:'See point → pick answer'},
+  dirBackward:{zh:'看答案 → 选穴位',en:'See answer → pick point'},
+  btnStart:{zh:'开始答题（10 题）',en:'Start quiz (10 questions)'},
+  btnCards:{zh:'看背诵卡片',en:'Study cards'},
+  progress:{zh:'第 {n} / {m} 题',en:'Q {n} / {m}'},
+  score:{zh:'答对 {n}',en:'Correct {n}'},
+  hintFC:{zh:'这个穴位的英文代码是？',en:'The code for this point is?'},
+  hintFF:{zh:'这个穴位主要管什么？',en:'What does this point do?'},
+  hintBC:{zh:'这个代码对应哪个穴位？',en:'Which point is this code?'},
+  hintBF:{zh:'这个功能对应哪个穴位？',en:'Which point has this function?'},
+  verdictGood:{zh:'✓ 答对了',en:'✓ Correct'},
+  verdictBad:{zh:'✗ 答错了，正确答案已标绿',en:'✗ Wrong — correct answer in green'},
+  kPoint:{zh:'穴位',en:'Point'},
+  kCode:{zh:'代码',en:'Code'},
+  kFunc:{zh:'功能',en:'Function'},
+  btnNext:{zh:'下一题 →',en:'Next →'},
+  btnResult:{zh:'看成绩 →',en:'See results →'},
+  cmtGood:{zh:'很稳，这组你基本拿下了。',en:"Solid — you've mostly got this set."},
+  cmtMid:{zh:'不错。达标了就能解锁下一组，里面还会帮你复习。',en:'Nice. Pass to unlock the next set — with review mixed in.'},
+  cmtLow:{zh:'别急，先重练同一组；达标后解锁下一组。',en:'Retry the same set first — pass it to unlock the next one.'},
+  btnRetry:{zh:'重练本轮（同样的10题）',en:'Retry same 10 questions'},
+  btnAgain:{zh:'再来一轮（新题 + 复习）',en:'Next set (new + review)'},
+  nextReview:{zh:'下一组将穿插 {n} 道已学题，防止遗忘。',en:'Next set mixes {n} review question(s) to keep them fresh.'},
+  learnedLine:{zh:'已掌握 {n} / {m} 个穴位',en:'Mastered {n} / {m} points'},
+  rRight:{zh:'答对',en:'Correct'},
+  rWrong:{zh:'答错',en:'Wrong'},
+  rRate:{zh:'正确率',en:'Accuracy'},
+  reviewTitle:{zh:'再记一下这几个',en:'Review these'},
+  btnAgain:{zh:'再来一轮',en:'Play again'},
+  btnBack:{zh:'返回',en:'Back'},
+  cardsTitle:{zh:'背诵卡片',en:'Study cards'},
+  cardsSub:{zh:'点一下卡片，展开定位与功效小贴士',en:'Tap a card to reveal location and tips'},
+  foot:{zh:'题库可自行扩充 · 内容仅供学习参考，不作医疗依据',en:'Editable question bank · For learning only, not medical advice'},
+  noticeTitle:{zh:'读前须知：代号 与 "寸"',en:'Before you start: codes & "cun"'},
+  notice1:{zh:'<b>KI1 这类是国际标准穴位代码</b>：字母是经络名的英文缩写，KI = 肾经（Kidney）、LI = 大肠经、LU = 肺经、ST = 胃经，数字是穴位序号。练它，等于记住穴位的"身份证号"。',
+    en:'<b>Codes like KI1 are international standard acupoint codes</b>: letters are English meridian abbreviations — KI = Kidney, LI = Large Intestine, LU = Lung, ST = Stomach — and the number is the point order. Learning them is like learning each point’s ID number.'},
+  notice2:{zh:'<b>"寸"不是英寸 inch</b>：这里的 cun 是拼音，指"同身寸"——以自己手指做尺子（如拇指指节宽约 1 寸），因人而异。国际针灸标准特意保留 cun，就是为了避免和固定 2.54 厘米的 inch 混淆。',
+    en:'<b>"Cun" is not an inch</b>: cun is the pinyin for the Chinese body-inch — a relative measure based on your own finger (e.g. the width of your thumb joint ≈ 1 cun), so it varies by person. International standards keep "cun" precisely to avoid confusion with the fixed 2.54 cm inch.'},
+  notice3:{zh:'<b>内容仅供学习参考，不作医疗依据</b>。穴位定位与功效为常见资料整理，如有身体不适请咨询专业医师。',
+    en:'<b>For learning only, not medical advice.</b> Locations and functions are compiled from common references; consult a qualified practitioner for any health concern.'},
+  fab:{zh:'反馈',en:'Feedback'},
+  fbTitle:{zh:'反馈与建议',en:'Feedback'},
+  fbSub:{zh:'哪里需要改，或者想加什么，直接说',en:'Tell me what to improve, or what to add'},
+  fbType:{zh:'类型',en:'Type'},
+  fbTypeContent:{zh:'内容纠错',en:'Content error'},
+  fbTypeIdea:{zh:'功能建议',en:'Feature idea'},
+  fbTypeTrans:{zh:'翻译问题',en:'Translation'},
+  fbTypeOther:{zh:'其他',en:'Other'},
+  fbMsg:{zh:'具体内容（可留联系方式）',en:'Details (contact info optional)'},
+  fbCopy:{zh:'复制反馈',en:'Copy feedback'},
+  fbClose:{zh:'关闭',en:'Close'},
+  fbCopied:{zh:'✓ 已复制！去微信粘贴发给作者即可',en:'✓ Copied! Paste it to the author via chat'},
+  fbTypeName:{zh:{content:'内容纠错',idea:'功能建议',trans:'翻译问题',other:'其他'},
+    en:{content:'Content error',idea:'Feature idea',trans:'Translation',other:'Other'}}
+};
+
+/* ============ 游戏状态 ============ */
+let cfg = { lang:'bi', stage:'code', pool:'all', dir:'mix' };
+let state = { qs:[], idx:0, right:0, wrongList:[], locked:false };
+// 掌握池/错题池（存穴位 code）：答对进掌握池，答错进错题池；新组题会从池里抽复习题
+const mastered = new Set(), weak = new Set();
+
+const $ = id => document.getElementById(id);
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){
+  const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];
+} return a; };
+const show = id => { ['screen-start','screen-quiz','screen-result','screen-cards']
+  .forEach(s => $(s).hidden = (s !== id));
+  if(id === 'screen-start') updateProgress(); };
+
+/* ============ 语言 ============ */
+function t(key){
+  const row = I18N[key]; if(!row) return key;
+  return cfg.lang === 'bi' ? row.zh + ' / ' + row.en
+       : cfg.lang === 'en' ? row.en : row.zh;
+}
+function tf(key, vars){
+  let s = t(key);
+  for(const k in vars) s = s.replace(new RegExp('\\{'+k+'\\}','g'), vars[k]);
+  return s;
+}
+function dispName(x){
+  return cfg.lang==='en' ? x.en : cfg.lang==='bi' ? x.name+' / '+x.en : x.name;
+}
+function dispFunc(x){
+  return cfg.lang==='en' ? x.funcEn : cfg.lang==='bi' ? x.func+' / '+x.funcEn : x.func;
+}
+function dispTip(x){
+  return cfg.lang==='en' ? x.tipEn : cfg.lang==='bi' ? x.tip+'\n'+x.tipEn : x.tip;
+}
+function dispKey(x, key){ return key==='code' ? x.code : dispFunc(x); }
+function applyI18n(){ document.querySelectorAll('[data-i18n]').forEach(el => {
+  const v = t(el.dataset.i18n);
+  if(v.includes('<b>')) el.innerHTML = v; else el.textContent = v;
+}); }
+
+/* ============ 选项卡 ============ */
+function bindChips(boxId, key, onChange){
+  $(boxId).addEventListener('click', e => {
+    const chip = e.target.closest('.chip'); if(!chip) return;
+    [...$(boxId).children].forEach(c => c.classList.remove('on'));
+    chip.classList.add('on');
+    cfg[key] = chip.dataset.v;
+    if(onChange) onChange();
+  });
+}
+bindChips('pick-lang','lang', applyI18n);
+bindChips('pick-pool','pool');
+bindChips('pick-dir','dir');
+bindChips('pick-stage','stage');
+
+/* ============ 出题 ============ */
+function buildQuestions(){
+  const key = cfg.stage === 'code' ? 'code' : 'func';
+  const all = BANK[cfg.pool];
+  // ① 复习槽：优先错题池，其次掌握池，最多 2 道（可跨范围抽，防遗忘）
+  const seen = new Set([...weak, ...mastered]);
+  const pick = [];
+  for(const c of shuffle([...weak]))     if(pick.length < 2) pick.push(c);
+  for(const c of shuffle([...mastered])) if(pick.length < 2 && !pick.includes(c)) pick.push(c);
+  const reviewItems = pick.map(c => BANK.all.find(x => x.code === c)).filter(Boolean);
+  // ② 新题：当前范围里还没见过的
+  const fresh = shuffle(all.filter(x => !seen.has(x.code)));
+  const need = 10 - reviewItems.length;
+  const newItems = fresh.slice(0, need);
+  // ③ 整个范围都见过时，用范围内的旧题补位，保证仍是 10 题
+  if(newItems.length < need){
+    const used = new Set([...reviewItems, ...newItems].map(x => x.code));
+    const extra = shuffle(all.filter(x => !used.has(x.code)));
+    newItems.push(...extra.slice(0, need - newItems.length));
+  }
+  return shuffle(reviewItems.concat(newItems)).slice(0,10).map(item => {
+    const dir = cfg.dir === 'mix'
+      ? (Math.random() < .5 ? 'forward' : 'backward') : cfg.dir;
+    const others = shuffle(all.filter(x => x[key] !== item[key])).slice(0,3);
+    const opts = shuffle([item].concat(others));
+    return { item, dir, key, opts, correctItem:item,
+             prompt: dir === 'forward' ? dispName(item) : dispKey(item, key) };
+  });
+}
+
+function startGame(){
+  state = { qs:buildQuestions(), idx:0, right:0, wrongList:[], locked:false };
+  show('screen-quiz');
+  renderQuestion();
+}
+
+function renderQuestion(){
+  state.locked = false;
+  const q = state.qs[state.idx];
+  $('q-progress').textContent = tf('progress', {n:state.idx+1, m:state.qs.length});
+  $('q-score').textContent = tf('score', {n:state.right});
+  $('q-bar').style.width = `${state.idx/state.qs.length*100}%`;
+  const isCode = q.key === 'code';
+  $('q-hint').textContent = t(q.dir==='forward' ? (isCode?'hintFC':'hintFF')
+                                                : (isCode?'hintBC':'hintBF'));
+  $('q-main').textContent = q.prompt;
+  $('q-main').className = 'qmain'
+    + (q.dir==='backward' && isCode ? ' code' : '')
+    + (cfg.lang==='bi' ? ' bi' : '');
+  $('q-feedback').hidden = true;
+  $('btn-next').hidden = true;
+
+  const box = $('q-answers'); box.innerHTML = '';
+  q.opts.forEach(optItem => {
+    const label = q.dir==='forward' ? dispKey(optItem, q.key) : dispName(optItem);
+    const b = document.createElement('button');
+    b.className = 'ans' + (cfg.lang==='bi' ? ' bi' : '');
+    b.textContent = label;
+    b.onclick = () => answer(b, optItem, q);
+    box.appendChild(b);
+  });
+}
+
+function answer(btn, optItem, q){
+  if(state.locked) return;
+  state.locked = true;
+  const ok = optItem === q.correctItem;
+  [...$('q-answers').children].forEach((b,i) => {
+    b.disabled = true;
+    if(q.opts[i] === q.correctItem) b.classList.add('right');
+  });
+  if(!ok){ btn.classList.add('wrong'); state.wrongList.push(q.item); }
+  else state.right++;
+
+  $('q-score').textContent = tf('score', {n:state.right});
+  const it = q.item;
+  $('q-feedback').innerHTML = `
+    <div class="verdict ${ok?'good':'no'}">${t(ok?'verdictGood':'verdictBad')}</div>
+    <div class="row"><span class="k">${t('kPoint')}</span>${dispName(it)}</div>
+    <div class="row"><span class="k">${t('kCode')}</span><b>${it.code}</b></div>
+    <div class="row"><span class="k">${t('kFunc')}</span><b>${dispFunc(it)}</b></div>
+    <div class="tip">${dispTip(it)}</div>`;
+  $('q-feedback').hidden = false;
+  $('btn-next').hidden = false;
+  $('btn-next').textContent = t(state.idx === state.qs.length-1 ? 'btnResult' : 'btnNext');
+}
+
+function nextQuestion(){
+  if(state.idx < state.qs.length-1){ state.idx++; renderQuestion(); }
+  else showResult();
+}
+
+/* ============ 结果页 ============ */
+function showResult(){
+  const total = state.qs.length, r = state.right;
+  // 结算掌握情况：答对→掌握池（并移出错题池），答错→错题池
+  state.qs.forEach(q => {
+    const wrong = state.wrongList.some(x => x.code === q.item.code);
+    if(wrong){ mastered.delete(q.item.code); weak.add(q.item.code); }
+    else { weak.delete(q.item.code); mastered.add(q.item.code); }
+  });
+  $('r-num').innerHTML = `${r}<small> / ${total}</small>`;
+  $('r-right').textContent = r;
+  $('r-wrong').textContent = total - r;
+  const rate = Math.round(r/total*100);
+  $('r-rate').textContent = rate + '%';
+  // 智能主次 + 门禁：不合格(<90%)只给"重练本轮"，达标才解锁"换新题"
+  const retryBtn = $('btn-retry'), againBtn = $('btn-again');
+  if(rate < 90){ retryBtn.className = 'btn'; againBtn.className = 'btn ghost'; againBtn.hidden = true; }
+  else { retryBtn.className = 'btn ghost'; againBtn.className = 'btn'; againBtn.hidden = false; }
+  let cmt = t(rate>=90 ? 'cmtGood' : rate>=60 ? 'cmtMid' : 'cmtLow');
+  if(rate >= 90){
+    const n = Math.min(2, weak.size + mastered.size);
+    if(n > 0) cmt += ' ' + tf('nextReview', {n});
+  }
+  $('r-cmt').textContent = cmt;
+  const rv = $('r-review');
+  rv.innerHTML = state.wrongList.length
+    ? `<h3>${t('reviewTitle')}</h3>` + state.wrongList.map(x =>
+        `<div class="review-item"><span>${dispName(x)}</span><span class="c">${x.code} · ${dispFunc(x)}</span></div>`).join('')
+    : '';
+  show('screen-result');
+}
+
+/* 重练本轮：同样的10道题，顺序与选项重新洗牌（防背位置不背知识） */
+function retrySame(){
+  state.qs = shuffle(state.qs).map(q => ({ ...q, opts: shuffle(q.opts) }));
+  state.idx = 0; state.right = 0; state.wrongList = []; state.locked = false;
+  show('screen-quiz');
+  renderQuestion();
+}
+
+/* 开始页进度显示 */
+function updateProgress(){
+  $('learned-line').textContent = tf('learnedLine', {n: mastered.size, m: BANK.all.length});
+}
+
+/* ============ 背诵卡片 ============ */
+function renderCards(){
+  const list = $('card-list'); list.innerHTML = '';
+  BANK[cfg.pool].forEach(x => {
+    const d = document.createElement('div');
+    d.className = 'acard';
+    d.innerHTML = `<div class="code">${x.code}</div><div class="name">${dispName(x)}</div>
+      <div class="meta">${dispFunc(x)}</div><div class="tip">${dispTip(x)}</div>`;
+    d.onclick = () => d.classList.toggle('show');
+    list.appendChild(d);
+  });
+  show('screen-cards');
+}
+
+/* ============ 按钮 ============ */
+$('btn-start').onclick = startGame;
+$('btn-cards').onclick = renderCards;
+$('btn-next').onclick = nextQuestion;
+$('btn-again').onclick = startGame;
+$('btn-retry').onclick = retrySame;
+$('btn-back').onclick = () => show('screen-start');
+$('btn-cards-back').onclick = () => show('screen-start');
+
+/* ============ 反馈板块 ============ */
+// 在线提交入口：以后你建好金数据"游戏反馈"表单，把链接填到这里即可，
+// 按钮会自动出现在反馈弹窗里。留空则不显示。
+const FEEDBACK_URL = '';
+
+let fbType = 'content';
+$('fb-types').addEventListener('click', e => {
+  const chip = e.target.closest('.chip'); if(!chip) return;
+  [...$('fb-types').children].forEach(c => c.classList.remove('on'));
+  chip.classList.add('on');
+  fbType = chip.dataset.v;
+});
+
+$('btn-fab').onclick = () => {
+  $('fb-copied').hidden = true;
+  $('fb-mask').hidden = false;
+  applyI18n();
+};
+$('btn-fb-close').onclick = () => $('fb-mask').hidden = true;
+$('fb-mask').onclick = e => { if(e.target === $('fb-mask')) $('fb-mask').hidden = true; };
+
+// 把反馈拼成结构化文字：类型 + 内容 + 当前进度/设置，方便作者定位问题
+function buildFeedbackText(){
+  const typeNames = I18N.fbTypeName[cfg.lang === 'en' ? 'en' : 'zh'];
+  const lines = ['【穴位密码 · 玩家反馈】',
+    '类型: ' + typeNames[fbType],
+    '内容: ' + (($('fb-text').value || '').trim() || '(未填写)')];
+  if(state.qs.length)
+    lines.push('进度: 第' + (state.idx+1) + '/' + state.qs.length + '题 · 答对' + state.right);
+  lines.push('设置: 范围=' + cfg.pool + ' · 阶段=' + cfg.stage + ' · 语言=' + cfg.lang);
+  lines.push('版本: v5 · ' + new Date().toLocaleString());
+  return lines.join('\n');
+}
+
+// 复制到剪贴板：file:// 本地打开时部分浏览器禁用新式API，这里做兼容
+function copyText(t, done){
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(t).then(done, () => fallbackCopy(t, done));
+  } else fallbackCopy(t, done);
+}
+function fallbackCopy(t, done){
+  const ta = document.createElement('textarea');
+  ta.value = t;
+  ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta);
+  ta.select();
+  try{ document.execCommand('copy'); done(); }catch(e){ alert(t); }
+  document.body.removeChild(ta);
+}
+
+$('btn-fb-copy').onclick = () => {
+  copyText(buildFeedbackText(), () => {
+    $('fb-copied').hidden = false;
+    $('fb-text').value = '';
+  });
+};
+// 填了在线表单链接后，这里自动出现"在线提交"按钮
+if(FEEDBACK_URL){
+  const b = $('btn-fb-online');
+  b.hidden = false;
+  b.textContent = I18N.fbSubmitOnline ? t('fbSubmitOnline') : 'Submit';
+  b.onclick = () => window.open(FEEDBACK_URL, '_blank');
+}
+
+applyI18n();
+</script>
+</body>
+</html>
